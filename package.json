@@ -1,0 +1,27 @@
+{
+  "name": "fastcalm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FastCalm: 16:8 Fasting Timer - zero-account offline intermittent fasting clock, 6 metabolic zones, water & weight trend tracker.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5193 --host",
+    "build": "vite build",
+    "preview": "vite preview --port 5193",
+    "test": "node scripts/selftest.ts",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.3"
+  }
+}
