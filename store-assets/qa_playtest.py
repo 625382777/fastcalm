@@ -116,12 +116,18 @@ def run() -> int:
         before_w = int(cdp.eval_js("document.querySelector('#water-val').innerText"))
         click(cdp, "#btn-add-water")
         wait_for(cdp, f"parseInt(document.querySelector('#water-val').innerText) === {before_w + 1}", desc="water incremented")
-        print("[PASS] 4 Metabolic Zones modal (6 stages) & Water +1 counter work")
+        before_e = int(cdp.eval_js("document.querySelector('#electrolyte-val').innerText"))
+        click(cdp, "#btn-add-electrolyte")
+        wait_for(cdp, f"parseInt(document.querySelector('#electrolyte-val').innerText) === {before_e + 1}", desc="electrolyte incremented")
+        print("[PASS] 4 Metabolic Zones modal (6 stages), Water +1 & Electrolyte +1 work")
 
-        # 5 End fast logs into History
+        # 5 End fast opens mood check-in modal and logs mood into History
         click(cdp, "#btn-end-fast")
-        wait_for(cdp, "Boolean(document.querySelector('#btn-start-fast'))", desc="fast ended")
-        print("[PASS] 5 End fast logs completed session cleanly")
+        wait_for(cdp, "Boolean(document.querySelector('#btn-confirm-end-fast'))", desc="end-fast mood check-in modal")
+        click(cdp, "[data-mood='energized']")
+        click(cdp, "#btn-confirm-end-fast")
+        wait_for(cdp, "Boolean(document.querySelector('#btn-start-fast'))", desc="fast ended after mood confirm")
+        print("[PASS] 5 End fast + Mood Check-In modal logs completed session cleanly")
 
         # 6 Plans tab gates 18:6 / OMAD / Custom behind Pro
         click(cdp, "[data-tab='plans']")
@@ -160,17 +166,20 @@ def run() -> int:
         click(cdp, "#btn-export-ics")
         print("[PASS] 9 Pro unlocks 18:6, Custom 22h protocol & daily .ics schedule export")
 
-        # 10 History CSV export + Restore Purchases
+        # 10 History CSV export + Mood pill + Restore Purchases
         click(cdp, "[data-tab='history']")
         wait_for(cdp, "Boolean(document.querySelector('#btn-export-csv'))", desc="history tab")
+        assert "Energized" in cdp.eval_js("document.body.innerText"), "Logged mood pill missing in History"
         click(cdp, "#btn-export-csv")
         click(cdp, "#btn-pro-pill")
         wait_for(cdp, "Boolean(document.querySelector('#btn-restore-pro'))", desc="restore btn")
         click(cdp, "#btn-restore-pro")
         wait_for(cdp, "!document.querySelector('#sheet-bg')", desc="restore closed")
-        print("[PASS] 10 History CSV export & Restore Purchases work cleanly")
+        print("[PASS] 10 History mood badge, CSV export & Restore Purchases work cleanly")
 
-        # 11 Responsive check across iPhone & iPad & all 4 tabs
+        # 11 Responsive check + Progress Milestone Badges across iPhone & iPad & all 4 tabs
+        click(cdp, "[data-tab='progress']")
+        wait_for(cdp, "document.querySelectorAll('#fasting-badges .milestone-card').length === 4", desc="4 fasting milestone cards")
         for label, w, h, mobile in [("iPhone", 393, 852, True), ("iPadPortrait", 1024, 1366, False), ("iPadLandscape", 1366, 1024, False)]:
             cdp.call("Emulation.setDeviceMetricsOverride", {"width": w, "height": h, "deviceScaleFactor": 2, "mobile": mobile})
             for tab in ["timer", "plans", "progress", "history"]:

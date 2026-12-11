@@ -5,6 +5,7 @@ import {
   addDaysYmd,
   calc14DaySeries,
   calcElapsedMs,
+  calcFastingBadges,
   calcProgressPct,
   calcStreaks,
   calcWeightDelta,
@@ -94,6 +95,16 @@ check(csv.includes('Protocol,TargetHours,StartedAt') && csv.includes('16.50'), '
 const ics = exportEatingWindowIcs(PROTOCOLS[2], 20);
 check(ics.includes('RRULE:FREQ=DAILY') && ics.includes('BEGIN:VALARM') && ics.includes('16:8'), 'ICS includes recurring daily window & alarm');
 check(addDaysYmd('2026-12-31', 1) === '2027-01-01', 'addDaysYmd crosses year cleanly');
+
+// v1.1 Milestone badges
+const bEmpty = calcFastingBadges([], calcStreaks([], '2026-12-10'));
+check(bEmpty.filter((b) => b.unlocked).length === 0, 'empty history unlocks 0/4 badges');
+const one16 = [makeLog('a', '2026-12-10', 16.5, true)];
+const bOne = calcFastingBadges(one16, calcStreaks(one16, '2026-12-10'));
+check(bOne.filter((b) => b.unlocked).length === 2, 'single 16.5h fast unlocks First Fast & 16h Fat Burner (2/4)');
+const weekLogs = Array.from({ length: 7 }, (_, i) => makeLog(`w${i}`, addDaysYmd('2026-12-04', i), 16.0, true));
+const bAll = calcFastingBadges(weekLogs, calcStreaks(weekLogs, '2026-12-10'));
+check(bAll.filter((b) => b.unlocked).length === 4 && bAll.every((b) => b.unlocked), '7 consecutive 16h fasts (112h) unlocks all 4 badges');
 
 if (failures > 0) {
   console.log(`FAILED: ${failures}`);

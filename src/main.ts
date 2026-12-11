@@ -6,6 +6,7 @@ import { t } from './i18n.ts';
 import {
   calc14DaySeries,
   calcElapsedMs,
+  calcFastingBadges,
   calcProgressPct,
   calcStreaks,
   calcWeightDelta,
@@ -316,6 +317,7 @@ function renderTimerTab(): string {
   const streaks = calcStreaks(state.history);
   const today = localYmd();
   const waterCount = state.waterByDate[today] || 0;
+  const elecCount = (state.electrolytesByDate || {})[today] || 0;
 
   const endAt = state.activeFast ? new Date(new Date(state.activeFast.startedAtIso).getTime() + targetH * 3600000) : null;
   const endLabel = endAt ? `${pad2(endAt.getHours())}:${pad2(endAt.getMinutes())}` : '--:--';
@@ -379,6 +381,10 @@ function renderTimerTab(): string {
           </div>
         </div>
         <button id="btn-add-water" class="btn btn-soft" style="padding:9px 14px;font-size:13px;">${esc(L.addWater)}</button>
+      </div>
+      <div class="electrolyte-row">
+        <div style="font-size:13px;font-weight:700;">🧂 ${esc(L.electrolytesLabel)} · <span id="electrolyte-val">${elecCount}</span></div>
+        <button id="btn-add-electrolyte" class="pill-btn" style="font-size:12.5px;padding:6px 12px;">${esc(L.addElectrolyte)}</button>
       </div>
     </div>
     <div class="disclaimer">${esc(L.disclaimer)}</div>
@@ -495,6 +501,32 @@ function renderProgressTab(): string {
       ${renderBars14Svg(series)}
     </div>
 
+    <div class="card" id="fasting-badges">
+      ${(() => {
+        const badges = calcFastingBadges(state.history, streaks);
+        const doneCnt = badges.filter((b) => b.unlocked).length;
+        return `
+          <div class="section-head">
+            <h3 class="section-title">🏆 ${esc(L.badgesTitle)}</h3>
+            <span class="tag tag-free">${doneCnt}/4</span>
+          </div>
+          <div class="badge-grid">
+            ${badges
+              .map(
+                (b) => `
+              <div class="milestone-card ${b.unlocked ? '' : 'locked'}">
+                <div style="font-size:20px;margin-bottom:4px;">${b.icon}</div>
+                <div style="font-size:13px;font-weight:800;">${esc(state.lang === 'zh' ? b.titleZh : b.titleEn)}</div>
+                <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${esc(state.lang === 'zh' ? b.descZh : b.descEn)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `;
+      })()}
+    </div>
+
     <div class="card">
       <div class="section-head">
         <h3 class="section-title">${esc(L.weightTitle)} ${latestWt !== null ? `· ${latestWt} ${state.weightUnit}` : ''} ${delta !== null ? `(${delta > 0 ? '+' : ''}${delta})` : ''}</h3>
@@ -535,10 +567,11 @@ function renderHistoryTab(): string {
               .map((f) => {
                 const startD = new Date(f.startedAtIso);
                 const ymd = `${startD.getFullYear()}-${pad2(startD.getMonth() + 1)}-${pad2(startD.getDate())}`;
+                const moodText = f.mood && f.mood in L.moodLabels ? L.moodLabels[f.mood as keyof typeof L.moodLabels] : '';
                 return `
                   <div class="hist-row">
                     <div>
-                      <div style="font-weight:800;font-size:14.5px;">${esc(f.protocolId.replace('_', ':'))} · ${f.durationHours.toFixed(1)}h</div>
+                      <div style="font-weight:800;font-size:14.5px;">${esc(f.protocolId.replace('_', ':'))} · ${f.durationHours.toFixed(1)}h${moodText ? `<span class="mood-pill">${esc(moodText)}</span>` : ''}</div>
                       <div style="font-size:12px;color:var(--ink-muted);">${esc(ymd)} · Goal ${f.targetHours}h · ${esc(f.maxStageId.replace('_', ' '))}</div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;">
@@ -616,28 +649,81 @@ function bindEvents(): void {
 
   document.getElementById('btn-end-fast')?.addEventListener('click', () => {
     if (!state.activeFast) return;
-    const endIso = new Date().toISOString();
     const durationHours = Number((calcElapsedMs(state.activeFast.startedAtIso) / 3600000).toFixed(2));
     const maxStage = getMetabolicStage(durationHours);
-    state.history.unshift({
-      id: `fl_${Date.now()}`,
-      protocolId: state.activeFast.protocolId,
-      targetHours: state.activeFast.targetHours,
-      startedAtIso: state.activeFast.startedAtIso,
-      endedAtIso: endIso,
-      durationHours,
-      goalMet: durationHours >= state.activeFast.targetHours * 0.9,
-      maxStageId: maxStage.id
+    const stageName = state.lang === 'zh' ? maxStage.titleZh : maxStage.titleEn;
+    let selectedMood: 'energized' | 'focused' | 'calm' | 'hungry' = 'calm';
+    sheetRoot.innerHTML = `
+      <div class="sheet-backdrop" id="sheet-bg">
+        <div class="sheet-panel">
+          <h2 class="sheet-title">${esc(L.endModalTitle)}</h2>
+          <div style="font-size:13px;color:var(--ink-soft);margin-bottom:6px;">
+            ${durationHours.toFixed(1)}h · ${esc(stageName)}
+          </div>
+          <div class="mood-grid">
+            ${(['energized', 'focused', 'calm', 'hungry'] as const)
+              .map(
+                (m) => `
+              <button type="button" data-mood="${m}" class="mood-chip ${m === selectedMood ? 'selected' : ''}">
+                ${esc(L.moodLabels[m])}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-confirm-end-fast" class="btn btn-primary" style="flex:1;">${esc(L.saveFastBtn)}</button>
+            <button id="btn-close-sheet" class="btn btn-soft">${esc(L.cancel)}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('sheet-bg')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeSheet();
     });
-    state.activeFast = null;
-    persist();
-    render();
-    toast(state.lang === 'zh' ? '已记录本次断食' : 'Fast saved to history');
+    document.getElementById('btn-close-sheet')?.addEventListener('click', closeSheet);
+    sheetRoot.querySelectorAll<HTMLButtonElement>('[data-mood]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        selectedMood = chip.dataset.mood as typeof selectedMood;
+        sheetRoot.querySelectorAll<HTMLButtonElement>('[data-mood]').forEach((c) => c.classList.remove('selected'));
+        chip.classList.add('selected');
+      });
+    });
+    document.getElementById('btn-confirm-end-fast')?.addEventListener('click', () => {
+      if (!state.activeFast) return;
+      const endIso = new Date().toISOString();
+      const hrs = Number((calcElapsedMs(state.activeFast.startedAtIso) / 3600000).toFixed(2));
+      const msObj = getMetabolicStage(hrs);
+      state.history.unshift({
+        id: `fl_${Date.now()}`,
+        protocolId: state.activeFast.protocolId,
+        targetHours: state.activeFast.targetHours,
+        startedAtIso: state.activeFast.startedAtIso,
+        endedAtIso: endIso,
+        durationHours: hrs,
+        goalMet: hrs >= state.activeFast.targetHours * 0.9,
+        maxStageId: msObj.id,
+        mood: selectedMood
+      });
+      state.activeFast = null;
+      persist();
+      closeSheet();
+      render();
+      toast(state.lang === 'zh' ? '已记录本次断食与体感' : 'Fast & mood logged to history');
+    });
   });
 
   document.getElementById('btn-add-water')?.addEventListener('click', () => {
     const today = localYmd();
     state.waterByDate[today] = (state.waterByDate[today] || 0) + 1;
+    persist();
+    render();
+  });
+
+  document.getElementById('btn-add-electrolyte')?.addEventListener('click', () => {
+    const today = localYmd();
+    if (!state.electrolytesByDate) state.electrolytesByDate = {};
+    state.electrolytesByDate[today] = (state.electrolytesByDate[today] || 0) + 1;
     persist();
     render();
   });

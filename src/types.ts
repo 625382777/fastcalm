@@ -59,6 +59,7 @@ export interface AppState {
   history: FastLog[];
   weights: WeightEntry[];
   waterByDate: Record<string, number>;
+  electrolytesByDate?: Record<string, number>;
   waterGoal: number;
   weightUnit: WeightUnit;
   isPro: boolean;

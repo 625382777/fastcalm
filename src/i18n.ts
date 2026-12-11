@@ -23,6 +23,17 @@ export const STRINGS = {
     nextZoneIn: 'Next zone in',
     waterLabel: 'Hydration Today',
     addWater: '+1 Cup',
+    electrolytesLabel: 'Electrolytes',
+    addElectrolyte: '+1 Salt',
+    endModalTitle: 'How did you feel?',
+    saveFastBtn: 'Save Fast',
+    badgesTitle: 'Fasting Milestones',
+    moodLabels: {
+      energized: '⚡ Energized',
+      focused: '🎯 Focused',
+      calm: '🌿 Calm',
+      hungry: '🍽️ Hungry'
+    },
     streakDays: 'Streak',
     totalFasts: 'Fasts',
     totalHours: 'Total Hours',
@@ -78,6 +89,17 @@ export const STRINGS = {
     nextZoneIn: '距离下一阶段还需',
     waterLabel: '今日饮水',
     addWater: '+1 杯水',
+    electrolytesLabel: '电解质 / 淡盐水',
+    addElectrolyte: '+1 补盐',
+    endModalTitle: '本次断食体感如何？',
+    saveFastBtn: '保存本次断食',
+    badgesTitle: '断食成就徽章',
+    moodLabels: {
+      energized: '⚡ 精力充沛',
+      focused: '🎯 专注清醒',
+      calm: '🌿 平静舒畅',
+      hungry: '🍽️ 略感饥饿'
+    },
     streakDays: '连续达标',
     totalFasts: '累计次数',
     totalHours: '总时长',
@@ -106,8 +128,8 @@ export const STRINGS = {
     delete: '删除',
     disclaimer: '仅作日常健康节律参考与计时记录，不构成医疗建议。',
     privacyNote: '100% 离线运行 · 无需注册 · 2026 LuckStone Interactive',
-    proGateProtocol: '18:6、20:4、OMAD、36h 与自定义时长可在 Pro（\$3.99 一次性）中解锁！',
-    proGateFeature: 'FastCalm Pro 专属功能（\$3.99 一次性买断）',
+    proGateProtocol: '18:6、20:4、OMAD、36h 与自定义时长可在 Pro（$3.99 一次性）中解锁！',
+    proGateFeature: 'FastCalm Pro 专属功能（$3.99 一次性买断）',
     unlockedToast: '已解锁 FastCalm Pro！',
     restoredToast: '已恢复 FastCalm Pro！'
   }

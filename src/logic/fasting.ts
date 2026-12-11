@@ -211,3 +211,54 @@ export function exportEatingWindowIcs(protocol: Protocol, startHourLocal = 20): 
   ];
   return lines.join('\r\n');
 }
+
+export interface FastingBadge {
+  id: string;
+  icon: string;
+  titleEn: string;
+  titleZh: string;
+  descEn: string;
+  descZh: string;
+  unlocked: boolean;
+}
+
+export function calcFastingBadges(history: FastLog[], streaks: StreakStats): FastingBadge[] {
+  return [
+    {
+      id: 'first_fast',
+      icon: '🌱',
+      titleEn: 'First Fast',
+      titleZh: '首次完成',
+      descEn: 'Complete 1 fast session',
+      descZh: '完成第 1 次断食记录',
+      unlocked: streaks.totalFasts >= 1
+    },
+    {
+      id: 'club_16h',
+      icon: '🔥',
+      titleEn: '16h Fat Burner',
+      titleZh: '16 小时燃脂派',
+      descEn: 'Reach a 16h+ fast',
+      descZh: '单次坚持满 16 小时',
+      unlocked: history.some((f) => f.durationHours >= 16)
+    },
+    {
+      id: 'streak_7d',
+      icon: '🏅',
+      titleEn: '7-Day Rhythm',
+      titleZh: '7 天自律达人',
+      descEn: '7 consecutive goal days',
+      descZh: '连续 7 天完成断食目标',
+      unlocked: streaks.longestStreak >= 7
+    },
+    {
+      id: 'hours_100',
+      icon: '💎',
+      titleEn: '100h Milestone',
+      titleZh: '百小时里程碑',
+      descEn: 'Log 100+ total fasting hrs',
+      descZh: '累计完成 100+ 小时',
+      unlocked: streaks.totalHours >= 100
+    }
+  ];
+}

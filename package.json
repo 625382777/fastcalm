@@ -1,6 +1,6 @@
 {
   "name": "fastcalm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "FastCalm: 16:8 Fasting Timer - zero-account offline intermittent fasting clock, 6 metabolic zones, water & weight trend tracker.",
   "type": "module",

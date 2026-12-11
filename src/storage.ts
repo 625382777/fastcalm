@@ -47,6 +47,7 @@ function buildSeedState(shot: string | null, langParam: string | null): AppState
       history: sampleHistory,
       weights: sampleWeights,
       waterByDate: { [today]: 5 },
+      electrolytesByDate: { [today]: 1 },
       waterGoal: 8,
       weightUnit: 'lb',
       isPro: shot !== 'pro',
@@ -61,6 +62,7 @@ function buildSeedState(shot: string | null, langParam: string | null): AppState
     history: [sampleHistory[1], sampleHistory[2]],
     weights: [sampleWeights[3], sampleWeights[4]],
     waterByDate: { [today]: 2 },
+    electrolytesByDate: { [today]: 1 },
     waterGoal: 8,
     weightUnit: 'lb',
     isPro: false,
@@ -80,7 +82,13 @@ export async function loadAppState(): Promise<AppState> {
     const res = await Preferences.get({ key: STORAGE_KEY });
     if (res.value) {
       const parsed = JSON.parse(res.value) as AppState;
-      if (parsed && Array.isArray(parsed.history)) return parsed;
+      if (parsed && Array.isArray(parsed.history)) {
+        return {
+          ...parsed,
+          waterByDate: parsed.waterByDate || {},
+          electrolytesByDate: parsed.electrolytesByDate || {}
+        };
+      }
     }
   } catch {
     // ignore
@@ -89,7 +97,13 @@ export async function loadAppState(): Promise<AppState> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed && Array.isArray(parsed.history)) return parsed;
+      if (parsed && Array.isArray(parsed.history)) {
+        return {
+          ...parsed,
+          waterByDate: parsed.waterByDate || {},
+          electrolytesByDate: parsed.electrolytesByDate || {}
+        };
+      }
     }
   } catch {
     // ignore
